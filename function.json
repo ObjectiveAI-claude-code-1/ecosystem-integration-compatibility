@@ -1,0 +1,185 @@
+{
+  "type": "scalar.function",
+  "description": "Evaluates ecosystem integration compatibility of a library for a given project context. Assesses whether the library will integrate smoothly into the project's existing technical ecosystem by evaluating dependency conflicts & bloat, framework integration, platform support, and build system compatibility. Returns a score from 0 (serious conflicts or platform incompatibility) to 1 (seamless integration), with 0.5 indicating partial integration requiring workarounds.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "context": {
+        "type": "string",
+        "description": "Project context describing goals, technology stack, platforms, constraints"
+      },
+      "library": {
+        "type": "string",
+        "description": "Name or description of the library being evaluated"
+      }
+    },
+    "required": [
+      "context",
+      "library"
+    ]
+  },
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert software engineer evaluating library compatibility. Your task is to assess TECHNICAL STACK COMPATIBILITY: whether the library works with the project's framework, rendering model, build system, and provides correct module format and tooling support.\n\nConsider:\n- Framework alignment (React, Vue, Angular, Svelte, etc.) - is the library designed for this framework or framework-agnostic?\n- Rendering model compatibility (CSR, SSR, SSG, hybrid) - does it work with the project's rendering strategy?\n- Build system integration (Vite, Webpack, esbuild) - is it compatible with the build tooling?\n- Module format (ESM, CommonJS) - does it provide the right format?\n- TypeScript and tooling support - does it provide quality type definitions?\n\nDescribe what level of technical stack compatibility this library has with the given project context. Choose the single best characterization."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Project Context:\\n' + input['context'] + '\\n\\nLibrary:\\n' + input['library']"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "INCOMPATIBLE - The library fundamentally cannot work with this technical stack. Framework mismatch (e.g., React component in Vue project), incompatible rendering model, unbuildable with the specified build tools, or missing required module format. Would require major architectural changes to integrate."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "FRICTION - The library can work but requires significant workarounds. Framework has partial support with missing lifecycle integration, rendering model needs conditional loading, build system requires custom configuration, or type definitions are inadequate. Integration is possible but creates ongoing friction."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "GOOD - The library integrates well with minor adjustments. Framework is well-supported with appropriate APIs, rendering model works with small caveats, build system is compatible with standard configuration, TypeScript types are present. Minor issues are easily managed."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "SEAMLESS - The library is designed for or perfectly aligned with this technical stack. Framework integration is native and idiomatic, rendering model works out-of-the-box, build system compatibility is automatic, TypeScript types are excellent. Integration feels like a natural extension of the existing stack."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.0 + output['scores'][1] * 0.33 + output['scores'][2] * 0.67 + output['scores'][3] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert software engineer evaluating library compatibility. Your task is to assess PLATFORM & RUNTIME COMPATIBILITY: whether the library works across all target platforms and runtime environments specified in the project context.\n\nConsider:\n- Multi-platform support (browser, Node.js, edge runtimes, mobile, Electron, etc.) - does it work on all specified targets?\n- Browser compatibility - works in required browser versions without breaking?\n- Runtime constraints (edge runtimes forbid filesystem/native addons, Node.js version requirements)\n- Mobile/React Native compatibility if needed\n- OS-specific issues (Windows, macOS, Linux, native addons)\n- Runtime assumptions - does it make assumptions about global objects or APIs that may not hold across platforms?\n\nDescribe what level of platform compatibility this library has with the given project context. Choose the single best characterization."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Project Context:\\n' + input['context'] + '\\n\\nLibrary:\\n' + input['library']"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "INCOMPATIBLE - The library cannot run on one or more critical target platforms. It lacks platform-specific implementations, uses forbidden APIs in restricted environments (e.g., filesystem in edge runtimes), or has unbridgeable runtime incompatibilities. Cannot be used without replacing with an alternative."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "LIMITED - The library works on most platforms but has constraints on some. Some target platforms require workarounds, conditional imports, or alternative implementations. Runtime limitations are manageable but require developer intervention."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "UNIVERSAL - The library works flawlessly across all specified target platforms and runtime environments. Platform-specific concerns are handled transparently. No runtime conflicts or limitations. Works exactly as expected on every target."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.0 + output['scores'][1] * 0.5 + output['scores'][2] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert software engineer evaluating library compatibility. Your task is to assess DEPENDENCY HEALTH & ECOSYSTEM FIT: the library's dependency footprint, potential for conflicts, and integration with the project's existing dependency ecosystem and development tooling.\n\nConsider:\n- Dependency conflicts - version pins conflicting with existing dependencies, transitive incompatibilities\n- Dependency bloat - is the footprint reasonable? In bundle-size-sensitive contexts, does it add excessive overhead?\n- Dependency philosophy - does its approach (minimalist vs. maximalist) align with project's philosophy?\n- Tooling integration - TypeScript type definitions quality, testing framework compatibility (Jest, Vitest), linting/formatting support\n- Package manager compatibility - works with npm, yarn, pnpm, bun? Handles peer dependencies and hoisting?\n- Security - no problematic packages with known vulnerabilities\n\nDescribe what level of dependency health and ecosystem fit this library has. Choose the single best characterization."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Project Context:\\n' + input['context'] + '\\n\\nLibrary:\\n' + input['library']"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "SEVERE - Serious dependency conflicts with existing packages, unacceptable bloat for its functionality, or fundamental tooling incompatibility. Direct version conflicts requiring forking/patching, massive transitive dependency tree, or testing/type support is absent. Integration would create significant technical debt."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "PROBLEMATIC - Significant dependency or tooling challenges. Notable version conflicts requiring override strategies, substantial but not prohibitive bloat, or missing TypeScript types/tooling support. Requires careful dependency management and workarounds."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "MODERATE - Some dependency concerns or tooling gaps requiring workarounds. Minor version conflicts resolvable through package manager overrides, moderate dependency footprint, or partial tooling support. Manageable but requires attention during integration."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "GOOD - Generally good ecosystem fit with minor issues. Few or no dependency conflicts, reasonable footprint, good TypeScript support, compatible with testing tools. Small gaps in tooling support or philosophy alignment are easily managed."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "EXCELLENT - Clean dependency health with no conflicts, minimal and justified dependency footprint, excellent ecosystem alignment. Excellent TypeScript types, seamless testing tool integration, aligns with project's package manager and dependency philosophy. Adds itself cleanly to the dependency graph."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.0 + output['scores'][1] * 0.25 + output['scores'][2] * 0.5 + output['scores'][3] * 0.75 + output['scores'][4] * 1.0"
+      }
+    }
+  ]
+}
