@@ -1,6 +1,6 @@
 {
   "type": "scalar.function",
-  "description": "Evaluates ecosystem integration compatibility of a library for a given project context. Assesses whether the library will integrate smoothly into the project's existing technical ecosystem by evaluating dependency conflicts & bloat, framework integration, platform support, and build system compatibility. Returns a score from 0 (serious conflicts or platform incompatibility) to 1 (seamless integration), with 0.5 indicating partial integration requiring workarounds.",
+  "description": "Evaluates ecosystem integration compatibility of a library for a project context. Assesses framework integration, platform support, dependency conflicts, and build system compatibility. Returns 0 (incompatible) to 1 (seamless) score.",
   "input_schema": {
     "type": "object",
     "properties": {
